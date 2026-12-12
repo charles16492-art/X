@@ -46,17 +46,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # No signingConfig → Gradle writes app-release-unsigned.apk
-          APK=$(find "$BUILD_DIR/app/build/outputs/apk/release" -name "*.apk" | head -n 1)
-          if [ -z "$APK" ]; then
-            echo "No APK found under $BUILD_DIR/app/build/outputs/apk/release"
-            find "$BUILD_DIR/app/build/outputs" -type f -name "*.apk" || true
-            exit 1
-          fi
-          echo "Using APK: $APK"
-          cp "$APK" docflow.apk
-          gh release create "build-${{ github.run_number }}" docflow.apk \
+          cp "$BUILD_DIR/app/build/outputs/apk/release/app-release.apk" autoplay.apk
+          gh release create "build-${{ github.run_number }}" autoplay.apk \
             --repo "${{ github.repository }}" \
             --title "Build ${{ github.run_number }}" \
-            --notes "DocFlow automated build" \
+            --notes "Automated build" \
             --latest
