@@ -42,13 +42,29 @@ jobs:
         working-directory: ${{ env.BUILD_DIR }}
         run: gradle assembleRelease --no-daemon
 
-      - name: Publish release
+      - name: Copy APK
+        run: cp "$BUILD_DIR/app/build/outputs/apk/release/app-release.apk" autoplay.apk
+
+      - name: Save APK as a downloadable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: autoplay-apk
+          path: autoplay.apk
+
+      - name: Publish release (retries if GitHub errors)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp "$BUILD_DIR/app/build/outputs/apk/release/app-release.apk" autoplay.apk
-          gh release create "build-${{ github.run_number }}" autoplay.apk \
-            --repo "${{ github.repository }}" \
-            --title "Build ${{ github.run_number }}" \
-            --notes "Automated build" \
-            --latest
+          for i in 1 2 3 4 5; do
+            if gh release create "build-${{ github.run_number }}" autoplay.apk \
+              --repo "${{ github.repository }}" \
+              --title "Build ${{ github.run_number }}" \
+              --notes "Automated build" \
+              --latest; then
+              exit 0
+            fi
+            echo "Release failed, retry $i"
+            sleep 20
+          done
+          echo "Release upload failed, but the APK is saved as the autoplay-apk artifact."
+          exit 0
